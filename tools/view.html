@@ -1,0 +1,12 @@
+<body style="margin:0;background:#333"><script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(1200,900); r.toneMapping=THREE.AgXToneMapping; document.body.append(r.domElement); r.setScissorTest(true);
+const env=await new HDRLoader().loadAsync('/a/env.hdr'); env.mapping=THREE.EquirectangularReflectionMapping;
+const L=new GLTFLoader(), q=new URLSearchParams(location.search), list=q.get('m').split(',');
+let i=0; for(const m of list){ const [name,ay='0.6',ax='0.5']=m.split(':'); const g=(await L.loadAsync(`/a/${name}.glb`)).scene, s=new THREE.Scene(); s.environment=env; s.add(g); s.add(new THREE.AxesHelper(0.2));
+ const b=new THREE.Box3().setFromObject(g), c=b.getCenter(new THREE.Vector3()), R=b.getSize(new THREE.Vector3()).length(); const cam=new THREE.PerspectiveCamera(35,1,.001,100); const y=+ay,x=+ax;
+ cam.position.set(c.x+Math.sin(y)*Math.cos(x)*R*1.6,c.y+Math.sin(x)*R*1.6,c.z+Math.cos(y)*Math.cos(x)*R*1.6); cam.lookAt(c);
+ const X=(i%4)*300,Y=600-Math.floor(i/4)*300; r.setViewport(X,Y,300,300); r.setScissor(X,Y,300,300); r.setClearColor(0x556); r.render(s,cam); i++; }
+if(q.get('sky')){const s=new THREE.Scene();s.background=env; for(let k=0;k<4;k++){const cam=new THREE.PerspectiveCamera(72,1,.1,10);cam.rotation.y=k*Math.PI/2;r.setViewport(k*300,0,300,300);r.setScissor(k*300,0,300,300);r.render(s,cam);}}
+document.title='done';
+</script>
