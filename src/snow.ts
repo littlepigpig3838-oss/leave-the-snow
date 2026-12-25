@@ -3,7 +3,7 @@ export interface Region { x0: number; z0: number; x1: number; z1: number }
 export interface Cut { x: number; z: number; dx: number; dz: number; to: number; width: number; floor: number; zone?: number }
 
 const CLEAN = 0.012; // 薄於此視為清乾淨
-const REPOSE = 1.8; // 崩落坡度
+const REPOSE = 3.2; // 崩落坡度
 const BANK = 3.5; // 切面坡度
 const DIP = 0.25; // 清空格的最低值
 const RING = [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]];
@@ -84,7 +84,7 @@ export class SnowField {
       c++;
     }
     const floor = sum / c - bite;
-    return floor < 0.07 ? 0 : floor;
+    return floor < 0.09 ? 0 : floor;
   }
 
   /** 沿 (dx,dz) 從 0 推到 to，把高於 floor 的雪削掉。回傳公升數。 */
@@ -144,12 +144,15 @@ export class SnowField {
         const diff = d[a] - d[b];
         if (diff > limit && d[b] > 0) { const m = (diff - limit) * 0.22; d[a] -= m; d[b] += m; }
         else if (-diff > limit && d[a] > 0) { const m = (-diff - limit) * 0.22; d[b] -= m; d[a] += m; }
-        else if (d[a] > 0.02 && d[b] > 0.02) { const m = diff * 0.045; d[a] -= m; d[b] += m; } // 把鋸齒磨圓
       };
+      const soft = 1 - Math.exp(-14 * dt);
+      const spike = (a: number, k: number, b: number) => { const e = d[k] - Math.max(d[a], d[b]); if (e > 0.025 && d[a] > 0.02 && d[b] > 0.02) { const m = (e - 0.02) * soft; d[k] -= m; d[a] += m / 2; d[b] += m / 2; } };
       for (let j = r.z0; j <= r.z1; j++) for (let i = r.x0; i <= r.x1; i++) {
         const k = j * this.nx + i;
         // 四周幾乎清空的薄雪脊與碎塊會自己垮掉，不留下難清的碎片
         if (d[k] > 0 && this.isolated(i, j)) d[k] = Math.max(-0.05, d[k] - dt * 1.1);
+        // 只削掉兩側都比較低的尖刺；坑壁不動，雪才不會流回坑裡
+        if (i > r.x0 && i < r.x1) spike(k - 1, k, k + 1); if (j > r.z0 && j < r.z1) spike(k - this.nx, k, k + this.nx);
         if (i < r.x1) slide(k, k + 1);
         if (j < r.z1) slide(k, k + this.nx);
       }

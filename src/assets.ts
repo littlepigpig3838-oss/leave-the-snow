@@ -89,14 +89,14 @@ export function snowify<T extends THREE.MeshStandardMaterial>(m: T, amount: numb
 }
 
 /** 雪地本身的材質。play 為可鏟的雪（有厚度資料）。 */
-export function snowMaterial(t: Maps, play: boolean, hint?: { uRect: { value: THREE.Vector4 }; uHint: { value: number }; uTask: { value: THREE.Vector4 }; uTaskR: { value: number } }): THREE.MeshStandardMaterial {
+export function snowMaterial(t: Maps, play: boolean, hint?: { uRect: { value: THREE.Vector4 }; uHint: { value: number }; uTask: { value: THREE.Vector4 }; uTaskR: { value: number }; uAim: { value: THREE.Vector4 }; uAimS: { value: THREE.Vector3 } }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-  const u = { tD: { value: t.diff }, tN: { value: t.nor }, ...(hint ?? { uRect: { value: new THREE.Vector4() }, uHint: { value: 0 }, uTask: { value: new THREE.Vector4() }, uTaskR: { value: 0 } }) };
+  const u = { tD: { value: t.diff }, tN: { value: t.nor }, ...(hint ?? { uRect: { value: new THREE.Vector4() }, uHint: { value: 0 }, uTask: { value: new THREE.Vector4() }, uTaskR: { value: 0 }, uAim: { value: new THREE.Vector4() }, uAimS: { value: new THREE.Vector3() } }) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${play ? 'attribute float aDepth;' : ''} varying float vDepth; varying vec3 vWP;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvDepth=${play ? 'aDepth' : '1.'}; vWP=(modelMatrix*vec4(position,1.)).xyz;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tD,tN; uniform vec4 uRect,uTask; uniform float uHint,uTaskR; varying float vDepth; varying vec3 vWP; vec3 snowN;' + NOISE)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${play ? 'attribute float aDepth,aCut;' : ''} varying float vDepth,vCut; varying vec3 vWP;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvDepth=${play ? 'aDepth' : '1.'}; vCut=${play ? 'aCut' : '0.'}; vWP=(modelMatrix*vec4(position,1.)).xyz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tD,tN; uniform vec4 uRect,uTask,uAim; uniform vec3 uAimS; uniform float uHint,uTaskR; varying float vDepth,vCut; varying vec3 vWP; vec3 snowN;' + NOISE)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${play ? 'if(vDepth<.002||vDepth+(sn2(vWP.xz*26.)*.6+sn2(vWP.xz*61.)*.4-.5)*.045<.006) discard;' : ''}
         vec3 gN=cross(dFdx(vWP),dFdy(vWP)); gN/=max(length(gN),1e-12); float steep=1.-smoothstep(.45,.85,abs(gN.y));
@@ -105,10 +105,13 @@ export function snowMaterial(t: Maps, play: boolean, hint?: { uRect: { value: TH
         float fine=texture2D(tD,mix(vWP.xz*2.3,side*3.1,step(.5,steep))).g;
         vec3 alb=vec3(.83,.86,.90)*(.80+.27*lum)*(.88+.17*fine);
         alb=mix(alb,alb*vec3(.80,.90,1.02),steep*.75);
+        alb*=mix(vec3(1.),vec3(.70,.80,.92)*(.93+.14*fine),smoothstep(.09,.24,vCut)); // 挖開的雪層比較暗、帶藍
         alb*=mix(vec3(.62,.64,.66),vec3(1.),smoothstep(.0,.07,vDepth)); // 薄雪透出底色
         float wet=smoothstep(-5.,-7.5,vWP.x)*step(abs(vWP.z),9.); alb*=mix(vec3(1.),vec3(.80,.85,.90),wet); // 柴房的濕雪偏灰
         diffuseColor.rgb=alb;
         if(vWP.x>uRect.x&&vWP.z>uRect.y&&vWP.x<uRect.z&&vWP.z<uRect.w) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.13,0.),uHint*.92);
+        if(uAimS.z>0.){ vec2 pa=vWP.xz-uAim.xy; vec2 lp=vec2(dot(pa,uAim.zw)-uAimS.x*.5,dot(pa,vec2(-uAim.w,uAim.z))); vec2 q=abs(lp)-vec2(uAimS.x,uAimS.y)*.5+.05; // 下一鏟的位置
+          float sd=length(max(q,0.))+min(max(q.x,q.y),0.)-.05; diffuseColor.rgb*=1.-uAimS.z*(.30*(1.-smoothstep(.006,.022,abs(sd)))+.05*step(sd,0.)); }
         if(uTaskR>0.){ vec2 pa=vWP.xz-uTask.xy, ba=uTask.zw-uTask.xy; float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-4),0.,1.), q=length(pa-ba*h)-uTaskR; // 目前任務的範圍
           float ln=(1.-smoothstep(.018,.045,abs(q)))*step(.34,fract((vWP.x-vWP.z)*1.7+(vWP.x+vWP.z)*1.1)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.30,.05),ln*.85);
           diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.985,.90),smoothstep(.1,-.1,q)); }`)

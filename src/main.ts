@@ -32,7 +32,7 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, 0.04, 
 const field = new SnowField({ ...BOUNDS, cell: 0.07, zoneAt, depthOf: (_, x, z) => snowDepth(x, z), calm: (x, z) => Math.min(1, Math.max(0, outer(x, z) - 0.05)), home: playerZone });
 const saved = load(field), eco = new Economy(saved?.s ?? newSave());
 const snow = new SnowMesh(field, A.tex.snow_02), world = buildWorld(scene, A), fx = new Particles(scene, A.tex.snow_02); scene.add(snow.mesh);
-const player = { ...(saved?.pose ?? { x: 0.6, z: 3.5, yaw: 0.12 }), pitch: -0.2, y: 2, vx: 0, vz: 0, vy: 0, air: 0, walk: 0 };
+const player = { ...(saved?.pose ?? { x: 0.6, z: 3.5, yaw: 0.12 }), pitch: -0.45, y: 2, vx: 0, vz: 0, vy: 0, air: 0, walk: 0 };
 
 let scale = 1; // 動態解析度
 const post = new Post();
@@ -384,7 +384,7 @@ function step(dt: number) {
   const m = Math.min(1, v / 2.5), bob = Math.sin(player.walk * Math.PI * 2) * 0.016 * m, lat = Math.sin(player.walk * Math.PI) * 0.012 * m, q = tuning.kick, K = tools.kick;
   const bend = tools.lean * (tools.name === 'shovel' ? 0.2 : 0.34); // 彎腰
   cam.position.set(player.x + cs * lat * q - sn * bend * 0.6, player.y + player.air + bob * q + K.y - bend, player.z - sn * lat * q - cs * bend * 0.6); cam.rotation.set(player.pitch + K.x, player.yaw + K.w * 0.35, K.z * 0.5 - lat * 0.25 * q);
-  tools.update(dt, held, bob, -sway + lat); for (const g of field.settle(dt)) snow.refresh(g);
+  tools.update(dt, held, bob, -sway + lat); { const q = !carried && tuning.guide ? tools.target() : undefined, h = snow.hint; h.uAimS.value.z += ((q ? 1 : 0) - h.uAimS.value.z) * Math.min(1, dt * 14); if (h.uAimS.value.z < 0.01) h.uAimS.value.z = 0; if (q) { h.uAim.value.set(q.x, q.z, q.dx, q.dz); h.uAimS.value.x = q.l; h.uAimS.value.y = q.w; } } for (const g of field.settle(dt)) snow.refresh(g);
   work(dt); ambient(dt); hudTick(dt);
 }
 function ambient(dt: number) { fx.update(dt, cam.position, (x, z) => field.depthAt(x, z)); world.follow(player.x, player.z); world.update(dt, performance.now() / 1000, cam.position); }

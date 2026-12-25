@@ -8,7 +8,7 @@ export const UPGRADES: Upgrade[] = [
   { id: 'handSize', group: '徒手', name: '捧量', prices: [10, 30, 70], values: [1, 1.18, 1.38, 1.6], show: pct },
   { id: 'handSpeed', group: '徒手', name: '速度', prices: [10, 25, 60], values: [1, 1.18, 1.38, 1.6], show: pct },
   { id: 'width', group: '雪鏟', name: '寬度', prices: [60, 180, 500, 1200, 2600], values: [0.44, 0.52, 0.61, 0.71, 0.83, 0.97], show: cm },
-  { id: 'bite', group: '雪鏟', name: '深度', prices: [80, 250, 700, 1500], values: [0.2, 0.24, 0.29, 0.35, 0.42], show: cm },
+  { id: 'bite', group: '雪鏟', name: '深度', prices: [80, 250, 700, 1500], values: [0.26, 0.31, 0.37, 0.44, 0.52], show: cm },
   { id: 'speed', group: '雪鏟', name: '速度', prices: [100, 300, 800, 1800], values: [1, 1.16, 1.34, 1.55, 1.8], show: pct },
   { id: 'pickRange', group: '破冰斧', name: '範圍', prices: [150, 450, 1000], values: [0.7, 1, 1.4, 1.9], show: cm },
   { id: 'pickPower', group: '破冰斧', name: '力道', prices: [120, 400, 900], values: [1, 1.5, 2.2, 3.2], show: pct },
@@ -62,7 +62,7 @@ export class Economy {
   tool(name: ToolName) {
     if (name === 'shovel') return { width: this.value('width'), bite: this.value('bite'), speed: this.value('speed') };
     const k = Math.sqrt(this.value('handSize'));
-    return { width: 0.34 * k, bite: 0.13 * k, speed: this.value('handSpeed') };
+    return { width: 0.34 * k, bite: 0.2 * k, speed: this.value('handSpeed') };
   }
   get capacity() { return Math.round(this.value('capacity') * (this.s.half.includes(4) ? 1.25 : 1)); }
   get full() { return this.s.carry >= this.capacity; }

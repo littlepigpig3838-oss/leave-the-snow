@@ -12,15 +12,16 @@ export class SnowMesh {
   private pos: THREE.BufferAttribute;
   private nor: THREE.BufferAttribute;
   private dep: THREE.BufferAttribute;
+  private cut: THREE.BufferAttribute;
   private field: SnowField;
-  readonly hint = { uRect: { value: new THREE.Vector4() }, uHint: { value: 0 }, uTask: { value: new THREE.Vector4() }, uTaskR: { value: 0 } };
+  readonly hint = { uRect: { value: new THREE.Vector4() }, uHint: { value: 0 }, uTask: { value: new THREE.Vector4() }, uTaskR: { value: 0 }, uAim: { value: new THREE.Vector4() }, uAimS: { value: new THREE.Vector3() } };
 
   constructor(field: SnowField, tex: Maps) {
     this.field = field;
     const n = field.nx, m = field.nz;
     this.pos = new THREE.BufferAttribute(new Float32Array(n * m * 3), 3);
     this.nor = new THREE.BufferAttribute(new Float32Array(n * m * 3), 3);
-    this.dep = new THREE.BufferAttribute(new Float32Array(n * m), 1);
+    this.dep = new THREE.BufferAttribute(new Float32Array(n * m), 1); this.cut = new THREE.BufferAttribute(new Float32Array(n * m), 1);
     const idx: number[] = [], near = new Uint8Array(n * m); // 只畫院子附近的格子
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) near[j * n + i] = +(yard(field.x0 + i * field.cell, field.z0 + j * field.cell) > -0.1);
     for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) {
@@ -28,14 +29,14 @@ export class SnowMesh {
       if ((i + j) % 2) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b);
     }
     this.geo.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
-    this.geo.setAttribute('position', this.pos); this.geo.setAttribute('normal', this.nor); this.geo.setAttribute('aDepth', this.dep);
+    this.geo.setAttribute('position', this.pos); this.geo.setAttribute('normal', this.nor); this.geo.setAttribute('aDepth', this.dep); this.geo.setAttribute('aCut', this.cut);
     this.mesh = new THREE.Mesh(this.geo, snowMaterial(tex, true, this.hint));
     this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.renderOrder = 1;
     this.refreshAll();
   }
   refreshAll() { this.refresh({ x0: 0, z0: 0, x1: this.field.nx - 1, z1: this.field.nz - 1 }); }
   refresh(r: Region) {
-    const { nx: n, nz: m, x0, z0, cell, depth: d } = this.field;
+    const { nx: n, nz: m, x0, z0, cell, depth: d, base } = this.field, C = this.cut.array as Float32Array;
     const P = this.pos.array as Float32Array, N = this.nor.array as Float32Array, D = this.dep.array as Float32Array;
     for (let j = r.z0; j <= r.z1; j++) for (let i = r.x0; i <= r.x1; i++) {
       const k = j * n + i, h = d[k];
@@ -43,10 +44,10 @@ export class SnowMesh {
       const nx = d[i > 0 ? k - 1 : k] - d[i < n - 1 ? k + 1 : k], nz = d[j > 0 ? k - n : k] - d[j < m - 1 ? k + n : k];
       const ny = 2 * cell, l = 1 / Math.hypot(nx, ny, nz);
       N[k * 3] = nx * l; N[k * 3 + 1] = ny * l; N[k * 3 + 2] = nz * l;
-      D[k] = h;
+      D[k] = h; C[k] = Math.max(0, base[k] - h); // 被挖掉多少
     }
     const start = r.z0 * n, count = (r.z1 - r.z0 + 1) * n;
-    for (const a of [this.pos, this.nor, this.dep]) { a.addUpdateRange(start * a.itemSize, count * a.itemSize); a.needsUpdate = true; }
+    for (const a of [this.pos, this.nor, this.dep, this.cut]) { a.addUpdateRange(start * a.itemSize, count * a.itemSize); a.needsUpdate = true; }
   }
 }
 

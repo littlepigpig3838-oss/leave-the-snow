@@ -155,13 +155,28 @@ export class Tools {
   private begin() { this.queued = false; return !this.carrying && this.hooks.ready(); }
   private push(x: number, y: number, z: number, w: number) { const k = tuning.kick; this.kickV.x += x * k; this.kickV.y += y * k; this.kickV.z += z * k; this.kickV.w += w * k; }
 
+  /** 下一鏟會落在哪裡（給雪地上的標示用）；沒有雪可鏟時回傳 undefined。 */
+  target(): { x: number; z: number; dx: number; dz: number; l: number; w: number } | undefined {
+    if (this.name !== 'hands' && this.name !== 'shovel') return; const s = this.spec;
+    if (this.phase === 'idle' || this.phase === 'back') { this.spot(); if (this.field.depthAt(this.look.x + this.face.x * s.stroke / 2, this.look.z + this.face.z * s.stroke / 2) < 0.02) return; return { x: this.look.x, z: this.look.z, dx: this.face.x, dz: this.face.z, l: s.stroke, w: s.width }; }
+    return;
+  }
+  private look = V();
+  private face = V();
+  /** 視線落點；那裡已經沒雪，就換成附近還有雪的位置，按住不放也會一直有進度。 */
+  private spot() {
+    const d = this.cam.getWorldDirection(V()), eye = this.cam.position, s = this.spec, yaw = this.cam.rotation.y; let dist = s.range;
+    for (let r = 0.3; r < 4; r += 0.05) { const x = eye.x + d.x * r, z = eye.z + d.z * r; if (eye.y + d.y * r <= this.field.depthAt(x, z)) { dist = Math.hypot(x - eye.x, z - eye.z); break; } }
+    dist = Math.min(s.range, Math.max(0.7, dist)); let best = -1, at = dist, turn = 0;
+    for (const a of [0, 0.2, -0.2, 0.4, -0.4]) for (const o of [0, -0.25, 0.25, -0.5, 0.45]) {
+      const q = Math.min(s.range + 0.3, Math.max(0.7, dist + o)), y = yaw + a, sx = -Math.sin(y), sz = -Math.cos(y); let snow = 0;
+      for (const k of [-0.4, 0, 0.4]) snow += Math.min(0.12, this.field.depthAt(eye.x + sx * (q + k * s.stroke), eye.z + sz * (q + k * s.stroke)));
+      const v = (snow > 0.1 ? 1 : 0) - Math.abs(a) * 0.8 - Math.abs(o) * 0.5; if (v > best) { best = v; at = q; turn = a; }
+    }
+    this.face.set(-Math.sin(yaw + turn), 0, -Math.cos(yaw + turn)); this.look.copy(eye).addScaledVector(this.face, at - s.stroke * 0.5);
+  }
   private aim() {
-    const d = this.cam.getWorldDirection(V()), eye = this.cam.position, s = this.spec;
-    this.dir.set(-Math.sin(this.cam.rotation.y), 0, -Math.cos(this.cam.rotation.y));
-    let dist = s.range;
-    for (let r = 0.3; r < 4; r += 0.05) { const p = eye.clone().addScaledVector(d, r); if (p.y <= this.field.depthAt(p.x, p.z)) { dist = Math.hypot(p.x - eye.x, p.z - eye.z); break; } }
-    dist = Math.min(s.range, Math.max(0.7, dist));
-    this.start.copy(eye).addScaledVector(this.dir, dist - s.stroke * 0.5);
+    const s = this.spec; this.spot(); this.dir.copy(this.face); this.start.copy(this.look);
     this.floor = this.field.planFloor(this.start.x, this.start.z, this.dir.x, this.dir.z, s.stroke, s.width, s.bite);
     this.start.y = this.floor;
     this.done = 0; this.load = 0; this.wet = this.hooks.wet(this.start.x, this.start.z);
