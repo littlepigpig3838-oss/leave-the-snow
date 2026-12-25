@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5188 --strictPort",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build --base ./",
     "sim": "node test/sim.ts",
     "test": "node --test test/*.test.ts",
     "release": "npm run build && node tools/release.mjs"

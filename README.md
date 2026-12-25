@@ -7,18 +7,11 @@
 - 每件工具的每項數值都能單獨升級
 - 三個存檔、可改按鍵、支援手把
 
-## 遊玩
+## 開始玩
 
-需要支援 WebGL 2 的顯示卡。
+**[點這裡直接在瀏覽器裡玩](https://littlepigpig3838-oss.github.io/leave-the-snow/)**
 
-```powershell
-npm install
-npm run dev
-```
-
-開啟 http://localhost:5188 。
-
-`npm run release` 會產生 `release/別管那雪.exe`（Windows，雙擊就能玩）。它用電腦上的 Edge 或 Chrome 開視窗，存檔放在旁邊的 `save-data` 資料夾。
+請用電腦上的 Chrome 或 Edge，需要滑鼠和鍵盤。第一次要下載約 21 MB。進度存在你自己的瀏覽器裡。
 
 ## 操作
 
@@ -30,7 +23,19 @@ npm run dev
 | 1 2 3 4 或滾輪 | 徒手、雪鏟、破冰斧、吹雪機 |
 | F、E、V、Tab | 滾雪球、互動、標示殘雪、日誌 |
 
-## 開發
+## 開發者：在自己的電腦上執行
+
+需要 Node.js。下面的網址只有在執行 `npm run dev` 之後，在同一台電腦上才打得開。
+
+```powershell
+npm install
+npm run dev
+```
+
+然後開啟 http://localhost:5188 。
+
+`npm run release` 會產生 `release/別管那雪.exe`（Windows，雙擊就能玩）。它用電腦上的 Edge 或 Chrome 開視窗，存檔放在旁邊的 `save-data` 資料夾。
+
 
 `npm test` 測雪地、經濟與地圖邏輯，`npm run sim` 用模擬玩家估計節奏，`npm run build` 檢查型別並建置。
 
